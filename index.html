@@ -150,7 +150,7 @@ function draw(cv,data,title,fixedW){
   const hasKey=data.some(d=>d.correct===true);
   const rowsL=data.map(d=>wrap(ctx,d.label,LW-12));
   const rh=rowsL.map(l=>Math.max(28,l.length*17+10));
-  const top=10,plotH=rh.reduce((a,b)=>a+b,0),axisH=48,legH=hasKey?30:0,H=top+plotH+axisH+legH+6;
+  const top=10,plotH=rh.reduce((a,b)=>a+b,0),axisH=48,legH=hasKey?46:0,H=top+plotH+axisH+legH+6;
   cv.width=W*dpr;cv.height=H*dpr;cv.style.aspectRatio=W+"/"+H;ctx.scale(dpr,dpr);
   ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
   const bx=LW+pad,bw=W-bx-70;let y=top;
@@ -165,8 +165,8 @@ function draw(cv,data,title,fixedW){
   ctx.font='12px '+F;ctx.fillStyle=INK;ctx.textAlign="center";
   for(let t=0;t<=100;t+=20){const x=bx+t/100*bw;ctx.beginPath();ctx.moveTo(x+.5,top+plotH);ctx.lineTo(x+.5,top+plotH+5);ctx.stroke();ctx.fillText(t,x,top+plotH+18)}
   ctx.font='13px '+F;ctx.fillText("Odsetek odpowiedzi (%)",bx+bw/2,top+plotH+38);ctx.textAlign="left";
-  if(hasKey){const ly=top+plotH+axisH+8;ctx.font='12px '+F;let x=bx;
-    [["#1a1a1a","Odpowiedź zgodna z zaleceniami WHO (2020)"],["#c4c4c4","Pozostałe odpowiedzi"]].forEach(([c,t])=>{ctx.fillStyle=c;ctx.fillRect(x,ly,12,12);ctx.strokeStyle=INK;ctx.strokeRect(x+.5,ly+.5,11,11);ctx.fillStyle=INK;ctx.fillText(t,x+18,ly+10.5);x+=ctx.measureText(t).width+44})}
+  if(hasKey){let ly=top+plotH+axisH+6;ctx.font='12px '+F;const x=pad;
+    [["#1a1a1a","Odpowiedź zgodna z zaleceniami WHO (2020)"],["#c4c4c4","Pozostałe odpowiedzi"]].forEach(([c,t])=>{ctx.fillStyle=c;ctx.fillRect(x,ly,12,12);ctx.strokeStyle=INK;ctx.strokeRect(x+.5,ly+.5,11,11);ctx.fillStyle=INK;ctx.fillText(t,x+18,ly+10.5);ly+=20})}
 }
 function card(i,list,wide){
   const el=document.createElement("div");el.className="card"+(wide?" wide":"");
