@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel badania – aktywność fizyczna</title>
+<meta name="claude:search" content="Panel badawczy do ankiety o świadomości na temat aktywności fizycznej. Na żywo pobiera odpowiedzi z arkusza Google, liczy liczebności i procenty, rysuje wykres do każdego pytania, liczy wskaźnik wiedzy i pozwala pobrać wykresy jako PNG oraz dane jako CSV.">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f5f6f8;--paper:#fff;--ink:#172033;--mut:#5d687b;--navy:#173b6c;--line:#dde2ea;--ok:#2f8f5b;--soft:#eef2f7}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1100px;margin:0 auto;padding:0 18px}
+button,.btn{font:600 15px "Source Sans 3",sans-serif;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:9px 14px;min-height:40px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{background:var(--soft)}
+button.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+button:focus-visible,.btn:focus-visible{outline:3px solid #f0a020;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--navy);color:#fff;padding:24px 0 22px}
+header h1{margin:0;font-size:clamp(24px,3.4vw,34px);line-height:1.15}
+header p{margin:6px 0 0;color:#d6e0ee}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
+.n{text-align:right}
+.n b{font-size:44px;line-height:1;display:block}
+.n span{color:#d6e0ee;font-size:14px}
+.prog{height:8px;background:rgba(255,255,255,.2);border-radius:4px;margin-top:14px;overflow:hidden}
+.prog i{display:block;height:100%;background:#7fd4a8;width:0}
+.demo{background:#fff4d6;color:#6b4e00;padding:10px 0;font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 0}
+.bar .st{color:var(--mut);font-size:14px;margin-left:auto}
+@media(max-width:640px){.top{grid-template-columns:minmax(0,1fr)}.n{text-align:left}}
+</style>
+<header>
+  <div class="w">
+    <div class="top">
+      <div>
+        <h1 id="ttl">Badanie świadomości społecznej na temat aktywności fizycznej</h1>
+        <p>Panel badawczy · wyniki na żywo z arkusza odpowiedzi</p>
+      </div>
+      <div class="n"><b id="nAll">–</b><span>osób ze zgodą · cel: <span id="goal">30</span></span></div>
+    </div>
+    <div class="prog"><i id="progBar"></i></div>
+  </div>
+</header>
+<div class="demo" id="demo" hidden><div class="w">Dane przykładowe – panel nie jest jeszcze podłączony do arkusza (uzupełnij SHEET_ID w pliku). Liczby poniżej są losowe.</div></div>
+<div class="w bar">
+  <button class="pri" id="refresh">Odśwież</button>
+  <button id="csv">Pobierz CSV</button>
+  <a class="btn" id="formLink" href="#" target="_blank" rel="noopener">Otwórz ankietę</a>
+  <button id="qrBtn">Kod QR do ankiety</button>
+  <span class="st" id="status">Ładowanie…</span>
+</div>
+<div class="w" id="qrBox" hidden style="padding-bottom:12px"><div id="qr" style="background:#fff;display:inline-block;padding:12px;border-radius:8px"></div></div>
+
+<style>
+main{padding-bottom:48px}
+h2{font-size:22px;margin:28px 0 10px;color:var(--navy)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h3{margin:0 0 4px;font-size:16px;line-height:1.35}
+.card .meta{color:var(--mut);font-size:14px;margin-bottom:8px}
+.card canvas{width:100%;display:block}
+.card .acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.card .acts button{font-size:13px;min-height:32px;padding:5px 10px}
+.wide{grid-column:1/-1}
+.kpi{display:flex;flex-wrap:wrap;gap:12px 32px;margin-bottom:10px}
+.kpi div b{font-size:28px;display:block;line-height:1.1}
+.kpi div span{color:var(--mut);font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+table th:first-child{width:70%}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.open{max-height:320px;overflow:auto;font-size:15px}
+.open p{margin:0;padding:8px 0;border-bottom:1px solid var(--line)}
+.ok{color:var(--ok);font-weight:600}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="w" id="out"></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+/* ===== USTAWIENIA ===== */
+const SHEET_ID = "";          // ID arkusza odpowiedzi (z linku: /spreadsheets/d/<ID>/edit)
+const FORM_URL = "";          // link do wypełniania ankiety (…/viewform)
+const GOAL = 30;              // minimalna liczba osób wg wytycznych
+const ANKIETA = {"title": "Badanie świadomości społecznej na temat aktywności fizycznej", "sections": [{"name": "Metryczka", "items": [{"id": "wiek", "t": "Ile masz lat?", "type": "single", "req": true, "opts": ["18–24", "25–34", "35–44", "45–54", "55–64", "65 lub więcej"]}, {"id": "plec", "t": "Płeć", "type": "single", "req": true, "opts": ["Kobieta", "Mężczyzna", "Inna", "Wolę nie podawać"]}, {"id": "wyksztalcenie", "t": "Wykształcenie (najwyższe ukończone)", "type": "single", "req": true, "opts": ["Podstawowe lub gimnazjalne", "Zasadnicze zawodowe", "Średnie", "Wyższe"]}, {"id": "miejsce", "t": "Miejsce zamieszkania", "type": "single", "req": true, "opts": ["Wieś", "Miasto do 100 tys. mieszkańców", "Miasto 100–500 tys. mieszkańców", "Miasto powyżej 500 tys. mieszkańców"]}, {"id": "status", "t": "Twoja obecna sytuacja", "type": "single", "req": true, "opts": ["Uczę się lub studiuję", "Pracuję", "Uczę się i pracuję", "Nie pracuję", "Jestem na emeryturze lub rencie"]}]}, {"name": "Twoja aktywność", "items": [{"id": "dni", "t": "W ilu dniach w ostatnim tygodniu byłeś/byłaś aktywny/aktywna fizycznie przez co najmniej 30 minut (np. szybki marsz, rower, sport)?", "type": "single", "req": true, "opts": ["0", "1", "2", "3", "4", "5", "6", "7"]}, {"id": "ocena", "t": "Jak oceniasz swoją aktywność fizyczną?", "type": "single", "req": true, "opts": ["Zdecydowanie za mała", "Raczej za mała", "Odpowiednia", "Raczej duża", "Bardzo duża"]}]}, {"name": "Wiedza", "items": [{"id": "minuty", "t": "Ile minut aktywności fizycznej o umiarkowanej intensywności tygodniowo zaleca dorosłym Światowa Organizacja Zdrowia (WHO)?", "type": "single", "req": true, "opts": ["30–60 minut", "75–100 minut", "150–300 minut", "400–500 minut", "Nie wiem"], "key": ["150–300 minut"]}, {"id": "silowe", "t": "Jak często według zaleceń dorośli powinni wykonywać ćwiczenia wzmacniające mięśnie?", "type": "single", "req": true, "opts": ["Raz w tygodniu", "Co najmniej 2 dni w tygodniu", "Codziennie", "Nie ma takiego zalecenia", "Nie wiem"], "key": ["Co najmniej 2 dni w tygodniu"]}, {"id": "krotka", "t": "Czy aktywność trwająca krócej niż 10 minut (np. wejście po schodach) liczy się do zalecanej tygodniowej aktywności?", "type": "single", "req": true, "opts": ["Tak, liczy się każda aktywność", "Nie, musi trwać co najmniej 10 minut bez przerwy", "Nie wiem"], "key": ["Tak, liczy się każda aktywność"]}, {"id": "intensywnosc", "t": "Po czym można rozpoznać, że aktywność ma umiarkowaną intensywność?", "type": "single", "req": true, "opts": ["Można swobodnie mówić, ale nie da się śpiewać", "Trudno powiedzieć kilka słów bez zaczerpnięcia oddechu", "Oddech i tętno w ogóle się nie zmieniają", "Nie wiem"], "key": ["Można swobodnie mówić, ale nie da się śpiewać"]}, {"id": "dzieci", "t": "Ile aktywności fizycznej zaleca się dzieciom i młodzieży w wieku 5–17 lat?", "type": "single", "req": true, "opts": ["Średnio 60 minut dziennie", "30 minut 3 razy w tygodniu", "150 minut tygodniowo jak dorosłym", "Nie wiem"], "key": ["Średnio 60 minut dziennie"]}, {"id": "korzysci", "t": "Które z poniższych efektów wiążą się, według aktualnej wiedzy, z regularną aktywnością fizyczną? Zaznacz wszystkie, które uważasz za prawdziwe.", "type": "multi", "req": true, "opts": ["Mniejsze ryzyko chorób serca", "Mniejsze ryzyko cukrzycy typu 2", "Łagodzenie objawów depresji i lęku", "Lepsza jakość snu", "Lepsze funkcjonowanie poznawcze", "Utrata masy ciała niezależnie od sposobu odżywiania", "Nie wiem"], "key": ["Mniejsze ryzyko chorób serca", "Mniejsze ryzyko cukrzycy typu 2", "Łagodzenie objawów depresji i lęku", "Lepsza jakość snu", "Lepsze funkcjonowanie poznawcze"]}, {"id": "siedzenie", "t": "Czy osoba, która spełnia zalecenia dotyczące aktywności, ale przez większą część dnia siedzi, może mieć z tego powodu podwyższone ryzyko zdrowotne?", "type": "single", "req": true, "opts": ["Tak", "Nie", "Nie wiem"], "key": ["Tak"]}, {"id": "depresja", "t": "Jak według Ciebie regularna aktywność fizyczna wpływa na objawy depresji?", "type": "single", "req": true, "opts": ["Nasila je", "Nie ma wpływu", "Łagodzi je", "Nie wiem"], "key": ["Łagodzi je"]}]}, {"name": "Przekonania", "items": [{"id": "zmeczenie", "t": "Na ile zgadzasz się ze stwierdzeniem: „Aby aktywność fizyczna przynosiła korzyści zdrowotne, trzeba się mocno zmęczyć”?", "type": "single", "req": true, "opts": ["Zdecydowanie się nie zgadzam", "Raczej się nie zgadzam", "Ani tak, ani nie", "Raczej się zgadzam", "Zdecydowanie się zgadzam"]}, {"id": "codzienne", "t": "Na ile zgadzasz się ze stwierdzeniem: „Codzienne czynności, takie jak szybki marsz do pracy czy prace w ogrodzie, mogą liczyć się do zalecanej aktywności”?", "type": "single", "req": true, "opts": ["Zdecydowanie się nie zgadzam", "Raczej się nie zgadzam", "Ani tak, ani nie", "Raczej się zgadzam", "Zdecydowanie się zgadzam"]}, {"id": "bariery", "t": "Co najczęściej utrudnia Ci aktywność fizyczną? Możesz zaznaczyć kilka odpowiedzi.", "type": "multi", "req": true, "opts": ["Brak czasu", "Zmęczenie", "Brak motywacji", "Koszty (np. karnet)", "Stan zdrowia lub ból", "Brak towarzystwa", "Brak odpowiedniego miejsca", "Nic mi nie utrudnia"], "other": true}, {"id": "zrodla", "t": "Skąd najczęściej czerpiesz wiedzę o aktywności fizycznej i zdrowiu? Możesz zaznaczyć kilka odpowiedzi.", "type": "multi", "req": true, "opts": ["Lekarz lub inny pracownik ochrony zdrowia", "Internet i media społecznościowe", "Szkoła lub uczelnia", "Trener lub instruktor", "Rodzina i znajomi", "Nie interesuję się tym tematem"], "other": true}, {"id": "lekarz", "t": "Czy lekarz lub inny pracownik ochrony zdrowia rozmawiał kiedyś z Tobą o Twojej aktywności fizycznej?", "type": "single", "req": true, "opts": ["Tak", "Nie", "Nie pamiętam"]}, {"id": "znajomy", "t": "Czy znasz osobę, której lekarz zalecił aktywność fizyczną jako część leczenia?", "type": "single", "req": true, "opts": ["Tak", "Nie", "Nie wiem"]}]}, {"name": "Na koniec", "items": [{"id": "psychika", "t": "Napisz krótko, co wiesz o wpływie aktywności fizycznej na zdrowie psychiczne.", "type": "open", "req": false}, {"id": "pomoc", "t": "Co mogłoby pomóc Ci być bardziej aktywnym/aktywną?", "type": "open", "req": false}]}]};
+/* ====================== */
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const items=ANKIETA.sections.flatMap(s=>s.items.map(i=>({...i,sec:s.name})));
+const know=items.filter(i=>i.key);
+const DEMO=!SHEET_ID||/demo/.test(location.search);
+$("goal").textContent=GOAL;$("ttl").textContent=ANKIETA.title;
+if(FORM_URL){$("formLink").href=FORM_URL}else{$("formLink").hidden=true;$("qrBtn").hidden=true}
+let rows=[],cache=null;
+
+function pull(){return new Promise((ok,bad)=>{
+  const cb="__s"+Date.now(),sc=document.createElement("script");
+  const t=setTimeout(()=>{done();bad(new Error("timeout"))},15000);
+  function done(){clearTimeout(t);delete window[cb];sc.remove()}
+  window[cb]=d=>{done();if(d.status==="error")return bad(new Error("arkusz"));
+    const cols=d.table.cols.map(c=>c.label.trim());
+    ok(d.table.rows.map(r=>{const o={};cols.forEach((c,i)=>{const v=r.c[i];o[c]=v&&v.v!=null?(v.f&&typeof v.v!=="string"?v.f:String(v.v)):""});return o}))};
+  sc.onerror=()=>{done();bad(new Error("sieć"))};
+  sc.src=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${cb}&headers=1&_=${Date.now()}`;
+  document.head.appendChild(sc)})}
+
+function demoData(n=42){
+  const r=[],pick=a=>a[Math.floor(Math.random()*a.length)];
+  for(let k=0;k<n;k++){const o={"Sygnatura czasowa":"","Czy wyrażasz zgodę na udział w badaniu?":"Tak, wyrażam zgodę i mam ukończone 18 lat"};
+    items.forEach(i=>{
+      if(i.type==="open")o[i.t]=Math.random()<.4?pick(["Poprawia nastrój","Pomaga na stres","Nie wiem","Lepszy sen i mniej lęku"]):"";
+      else if(i.type==="multi"){const s=i.opts.filter(()=>Math.random()<.4);o[i.t]=(s.length?s:[i.opts[0]]).join(", ")}
+      else o[i.t]=i.key&&Math.random()<.45?i.key[0]:pick(i.opts)});
+    r.push(o)}
+  return r}
+
+const ZG=r=>/^tak/i.test(r["Czy wyrażasz zgodę na udział w badaniu?"]||"");
+const split=(i,v)=>{if(!v)return[];const out=[];let rest=", "+v;
+  i.opts.forEach(o=>{if(rest.includes(", "+o)){out.push(o);rest=rest.replace(", "+o,"")}});
+  rest=rest.replace(/^(,\s*)+/,"").trim();if(rest)out.push("Inne");return out};
+function score(r){let s=0;know.forEach(i=>{const v=r[i.t]||"";
+  if(i.type==="multi"){const ch=split(i,v);const ok=i.key.every(k=>ch.includes(k))&&ch.every(c=>i.key.includes(c));if(ok)s++}
+  else if(i.key.includes(v))s++});return s}
+
+function freq(i,list){
+  const n=list.length,cnt={};
+  if(i.type==="multi"){const opts=[...i.opts];list.forEach(r=>split(i,r[i.t]).forEach(o=>{cnt[o]=(cnt[o]||0)+1;if(!opts.includes(o))opts.push(o)}));
+    return opts.map(o=>({label:o,n:cnt[o]||0,pct:n?(cnt[o]||0)/n*100:0,correct:i.key?i.key.includes(o):null}))}
+  const ans=list.map(r=>r[i.t]).filter(Boolean),m=ans.length;
+  ans.forEach(a=>cnt[a]=(cnt[a]||0)+1);
+  const opts=[...i.opts,...Object.keys(cnt).filter(k=>!i.opts.includes(k))];
+  return opts.map(o=>({label:o,n:cnt[o]||0,pct:m?(cnt[o]||0)/m*100:0,correct:i.key?i.key.includes(o):null}))}
+
+function wrap(ctx,t,w){const words=t.split(" "),lines=[];let l="";
+  words.forEach(x=>{const tt=l?l+" "+x:x;if(ctx.measureText(tt).width>w&&l){lines.push(l);l=x}else l=tt});lines.push(l);return lines}
+function draw(cv,data,title,fixedW){
+  const dpr=Math.max(2,window.devicePixelRatio||1),W=fixedW||Math.max(300,Math.round(cv.parentElement.clientWidth-34)),LW=Math.round(W*.38),pad=14,font='15px "Source Sans 3",sans-serif';
+  const ctx=cv.getContext("2d");ctx.font=font;
+  const tl=title?wrap(ctx,title,W-2*pad):[];
+  const rowsL=data.map(d=>wrap(ctx,d.label,LW-10));
+  const rh=rowsL.map(l=>Math.max(30,l.length*18+10));
+  const top=title?tl.length*20+18:6,H=top+rh.reduce((a,b)=>a+b,0)+12;
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.aspectRatio=W+"/"+H;cv._d=[data,title];ctx.scale(dpr,dpr);
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
+  if(title){ctx.fillStyle="#172033";ctx.font='600 15px "Source Sans 3",sans-serif';tl.forEach((l,k)=>ctx.fillText(l,pad,22+k*20))}
+  const max=Math.max(...data.map(d=>d.pct),1),bx=LW+pad,bw=W-bx-86;let y=top;
+  data.forEach((d,k)=>{const h=rh[k];ctx.font=font;ctx.fillStyle="#172033";
+    rowsL[k].forEach((l,j)=>ctx.fillText(l,pad,y+h/2-((rowsL[k].length-1)*9)+j*18+5));
+    const len=d.pct/max*bw;ctx.fillStyle=d.correct===true?"#2f8f5b":d.correct===false?"#b8c4d8":"#173b6c";
+    ctx.fillRect(bx,y+h/2-9,Math.max(len,1),18);
+    ctx.fillStyle="#172033";ctx.font='600 14px "Source Sans 3",sans-serif';
+    ctx.fillText(`${d.pct.toFixed(0)}% (${d.n})`,bx+len+8,y+h/2+5);y+=h});
+}
+function card(i,list,wide){
+  const el=document.createElement("div");el.className="card"+(wide?" wide":"");
+  if(i.type==="open"){const a=list.map(r=>r[i.t]).filter(x=>x&&x.trim());
+    el.innerHTML=`<h3>${esc(i.t)}</h3><div class="meta">Pytanie otwarte · ${a.length} odpowiedzi</div><div class="open">${a.map(x=>`<p>${esc(x)}</p>`).join("")||"<p>Brak odpowiedzi.</p>"}</div><div class="acts"><button data-a="copy">Kopiuj odpowiedzi</button></div>`;
+    el.querySelector("[data-a=copy]").onclick=()=>copy(a.join("\n"),el);return el}
+  const data=freq(i,list);
+  const nAns=i.type==="multi"?list.length:list.filter(r=>r[i.t]).length;
+  const corr=i.key?(i.type==="multi"?list.filter(r=>{const ch=split(i,r[i.t]);return i.key.every(k=>ch.includes(k))&&ch.every(c=>i.key.includes(c))}).length:list.filter(r=>i.key.includes(r[i.t])).length):null;
+  const meta=(i.type==="multi"?"Wielokrotny wybór · % osób, które zaznaczyły":"Jednokrotny wybór")+` · n = ${nAns}`+(i.key?` · <span class="ok">poprawnie: ${nAns?Math.round(corr/nAns*100):0}% (${corr})</span>`:"");
+  el.innerHTML=`<h3>${esc(i.t)}</h3><div class="meta">${meta}</div><canvas role="img" aria-label="Wykres odpowiedzi"></canvas><div class="acts"><button data-a="png">Pobierz wykres (PNG)</button><button data-a="tab">Kopiuj tabelę</button></div>`;
+  const cv=el.querySelector("canvas");draw(cv,data);
+  el.querySelector("[data-a=png]").onclick=()=>{const c=document.createElement("canvas");draw(c,data,i.t,900);c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=(i.id||"wykres")+".png";a.click()})};
+  el.querySelector("[data-a=tab]").onclick=()=>copy(["Odpowiedź\tn\t%"].concat(data.map(d=>`${d.label}\t${d.n}\t${d.pct.toFixed(1).replace(".",",")}`)).join("\n"),el);
+  return el}
+function copy(t,el){navigator.clipboard.writeText(t).then(()=>flash(el,"Skopiowano"),()=>flash(el,"Nie udało się skopiować"))}
+function flash(el,m){const b=document.createElement("div");b.className="meta";b.textContent=m;el.appendChild(b);setTimeout(()=>b.remove(),1800)}
+
+function render(){
+  const list=rows.filter(ZG),all=rows.length;
+  $("nAll").textContent=list.length;$("progBar").style.width=Math.min(100,list.length/GOAL*100)+"%";
+  const out=$("out");out.innerHTML="";
+  const intro=document.createElement("div");
+  const sc=list.map(score),m=sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:0,sd=sc.length>1?Math.sqrt(sc.reduce((a,b)=>a+(b-m)**2,0)/(sc.length-1)):0;
+  intro.innerHTML=`<h2>Podsumowanie</h2>`;
+  const s=document.createElement("div");s.className="card wide";
+  s.innerHTML=`<div class="kpi"><div><b>${all}</b><span>wszystkich odpowiedzi</span></div><div><b>${list.length}</b><span>ze zgodą (w analizie)</span></div><div><b>${all-list.length}</b><span>bez zgody</span></div><div><b>${m.toFixed(1).replace(".",",")} / ${know.length}</b><span>średni wskaźnik wiedzy (SD = ${sd.toFixed(1).replace(".",",")})</span></div></div>
+  <div class="meta">Wskaźnik wiedzy = liczba poprawnych odpowiedzi w ${know.length} pytaniach sprawdzających wiedzę (pytanie wielokrotnego wyboru liczy się jako poprawne tylko wtedy, gdy zaznaczono wszystkie prawdziwe efekty i żadnego fałszywego). Na wykresach kolor zielony = odpowiedź zgodna z zaleceniami WHO.</div><canvas role="img" aria-label="Rozkład wskaźnika wiedzy"></canvas><div class="acts"><button data-a="png">Pobierz wykres (PNG)</button></div>`;
+  intro.appendChild(s);out.appendChild(intro);
+  const dist=[...Array(know.length+1).keys()].map(k=>({label:`${k} pkt`,n:sc.filter(x=>x===k).length,pct:sc.length?sc.filter(x=>x===k).length/sc.length*100:0,correct:null}));
+  draw(s.querySelector("canvas"),dist);
+  s.querySelector("[data-a=png]").onclick=()=>{const c=document.createElement("canvas");draw(c,dist,"Rozkład wskaźnika wiedzy (liczba poprawnych odpowiedzi)",900);c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="wskaznik_wiedzy.png";a.click()})};
+
+  ANKIETA.sections.forEach(sec=>{
+    const h=document.createElement("h2");h.textContent=sec.name;out.appendChild(h);
+    const g=document.createElement("div");g.className="grid";
+    sec.items.forEach(i=>g.appendChild(card(i,list,i.type==="open")));
+    if(sec.name==="Metryczka"&&list.length){
+      const t=document.createElement("div");t.className="card wide";
+      const vars=sec.items.filter(i=>i.type==="single");
+      t.innerHTML=`<h3>Wskaźnik wiedzy w podgrupach</h3><div class="meta">Średnia liczba poprawnych odpowiedzi (z ${know.length}). Przy małych podgrupach różnic nie należy interpretować.</div>`+
+      vars.map(v=>`<table><thead><tr><th>${esc(v.t)}</th><th class="r">n</th><th class="r">M</th></tr></thead><tbody>${v.opts.map(o=>{const sub=list.filter(r=>r[v.t]===o);if(!sub.length)return"";const mm=sub.map(score).reduce((a,b)=>a+b,0)/sub.length;return`<tr><td>${esc(o)}</td><td class="r">${sub.length}</td><td class="r">${mm.toFixed(1).replace(".",",")}</td></tr>`}).join("")}</tbody></table>`).join("<br>");
+      g.appendChild(t)}
+    out.appendChild(g)});
+}
+
+async function load(){
+  $("status").textContent="Ładowanie…";
+  try{rows=DEMO?(cache||(cache=demoData())):await pull();$("demo").hidden=!DEMO;render();
+    $("status").textContent=(DEMO?"Dane przykładowe":"Zaktualizowano")+" "+new Date().toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"});
+  }catch(e){$("status").textContent="Nie udało się pobrać arkusza. Sprawdź, czy arkusz jest udostępniony: „Każda osoba z linkiem – przeglądający”."}}
+$("refresh").onclick=load;
+$("csv").onclick=()=>{if(!rows.length)return;const cols=Object.keys(rows[0]);
+  const q=v=>`"${String(v).replace(/"/g,'""')}"`;
+  const csv="\ufeff"+[cols.map(q).join(";")].concat(rows.map(r=>cols.map(c=>q(r[c]??"")).join(";"))).join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="odpowiedzi_aktywnosc.csv";a.click()};
+$("qrBtn").onclick=()=>{const b=$("qrBox");b.hidden=!b.hidden;if(!b.hidden&&!$("qr").children.length&&window.QRCode)new QRCode($("qr"),{text:FORM_URL,width:220,height:220})};
+let rt;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>document.querySelectorAll('.card canvas').forEach(c=>c._d&&draw(c,c._d[0])),150)});ro.observe($("out"));
+load();if(!DEMO)setInterval(load,60000);
+}
+</script>
+</body>
+</html>
