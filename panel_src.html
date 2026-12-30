@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Panel badawczy do ankiety o świadomości na temat aktywności fizycznej. Na żywo pobiera odpowiedzi z arkusza Google, liczy liczebności i procenty, rysuje wykres do każdego pytania, liczy wskaźnik wiedzy i pozwala pobrać wykresy jako PNG oraz dane jako CSV.">
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#f5f6f8;--paper:#fff;--ink:#172033;--mut:#5d687b;--navy:#173b6c;--line:#dde2ea;--ok:#2f8f5b;--soft:#eef2f7}
+:root{color-scheme:light;--bg:#f0ebf8;--paper:#fff;--ink:#172033;--mut:#5f5873;--navy:#673ab7;--line:#e2d9f0;--ok:#2f8f5b;--soft:#f4effb}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
@@ -24,13 +24,13 @@ button:focus-visible,.btn:focus-visible{outline:3px solid #f0a020;outline-offset
 <style>
 header{background:var(--navy);color:#fff;padding:24px 0 22px}
 header h1{margin:0;font-size:clamp(24px,3.4vw,34px);line-height:1.15}
-header p{margin:6px 0 0;color:#d6e0ee}
+header p{margin:6px 0 0;color:#e8dff7}
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
 .n{text-align:right}
 .n b{font-size:44px;line-height:1;display:block}
-.n span{color:#d6e0ee;font-size:14px}
-.prog{height:8px;background:rgba(255,255,255,.2);border-radius:4px;margin-top:14px;overflow:hidden}
-.prog i{display:block;height:100%;background:#7fd4a8;width:0}
+.n span{color:#e8dff7;font-size:14px}
+.prog{height:8px;background:rgba(255,255,255,.25);border-radius:4px;margin-top:14px;overflow:hidden}
+.prog i{display:block;height:100%;background:#ffffff;width:0}
 .demo{background:#fff4d6;color:#6b4e00;padding:10px 0;font-size:15px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 0}
 .bar .st{color:var(--mut);font-size:14px;margin-left:auto}
@@ -155,7 +155,7 @@ function draw(cv,data,title,fixedW){
   const max=Math.max(...data.map(d=>d.pct),1),bx=LW+pad,bw=W-bx-86;let y=top;
   data.forEach((d,k)=>{const h=rh[k];ctx.font=font;ctx.fillStyle="#172033";
     rowsL[k].forEach((l,j)=>ctx.fillText(l,pad,y+h/2-((rowsL[k].length-1)*9)+j*18+5));
-    const len=d.pct/max*bw;ctx.fillStyle=d.correct===true?"#2f8f5b":d.correct===false?"#b8c4d8":"#173b6c";
+    const len=d.pct/max*bw;ctx.fillStyle=d.correct===true?"#2f8f5b":d.correct===false?"#d3c8e6":"#673ab7";
     ctx.fillRect(bx,y+h/2-9,Math.max(len,1),18);
     ctx.fillStyle="#172033";ctx.font='600 14px "Source Sans 3",sans-serif';
     ctx.fillText(`${d.pct.toFixed(0)}% (${d.n})`,bx+len+8,y+h/2+5);y+=h});
