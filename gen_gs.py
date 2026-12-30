@@ -8,13 +8,13 @@ gs=r'''/**
  * Jak użyć:
  * 1. Wejdź na https://script.google.com i kliknij „Nowy projekt”.
  * 2. Usuń przykładowy kod i wklej cały ten plik.
- * 3. Uzupełnij ZESPOL i KONTAKT poniżej.
+ * 3. ZESPOL i KONTAKT są już uzupełnione (w razie zmian popraw poniżej).
  * 4. Wybierz funkcję utworzAnkiete i kliknij „Uruchom”. Zgódź się na uprawnienia.
  * 5. W „Dzienniku wykonania” pojawią się linki do formularza i arkusza.
  */
 
-const ZESPOL  = "Imię Nazwisko, Imię Nazwisko, Imię Nazwisko"; // osoby prowadzące badanie
-const KONTAKT = "adres@st.swps.edu.pl";                         // e-mail do kontaktu
+const ZESPOL  = "Zuzanna Sarbinowska, Bartosz Włodarczyk, Anna Kowalik-Conder, Weronika Plank, Arkadiusz Kąkolewski, Martin Mizdrak"; // osoby prowadzące badanie
+const KONTAKT = "wplank@st.swps.edu.pl";                        // e-mail do kontaktu
 const UCZELNIA = "Uniwersytet SWPS, Wydział Psychologii w Poznaniu";
 
 const ANKIETA = %JSON%;

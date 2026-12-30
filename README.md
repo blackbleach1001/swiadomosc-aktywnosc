@@ -19,7 +19,7 @@ Osoby, które nie wyraziły zgody, są automatycznie pomijane w analizie.
 ## Uruchomienie (ok. 10 minut)
 
 1. **Formularz:** wejdź na https://script.google.com → *Nowy projekt* → wklej `utworz_ankiete.gs`.
-   Uzupełnij na górze `ZESPOL` i `KONTAKT` → wybierz `utworzAnkiete` → *Uruchom*.
+   Zespół i kontakt są już wpisane na górze skryptu → wybierz `utworzAnkiete` → *Uruchom*.
    W *Dzienniku wykonania* pojawią się: link do ankiety, link do edycji, link do arkusza i ID arkusza.
 2. **Sprawdź formularz** w trybie edycji i popraw brzmienie pytań po swojemu.
 3. **Arkusz:** *Udostępnij* → „Każda osoba mająca link: przeglądający” (panel czyta arkusz bez logowania; w arkuszu nie ma danych osobowych).
